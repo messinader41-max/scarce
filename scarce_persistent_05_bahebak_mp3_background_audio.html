@@ -1,0 +1,1924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Scarce — November 5 o'clock</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Lora:ital,wght@0,400;0,500;1,400&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-1: #0D1016;
+      --bg-2: #1A202B;
+      --leather-1: #4A3328;
+      --leather-2: #241610;
+      --leather-accent: #835A45;
+      --leather-edge: #160C08;
+      --paper-1: #EAE3D2;
+      --paper-2: #D1C8B1;
+      --ink: #241B17;
+      --ink-muted: #5C493E;
+      --gold-1: #F5E6BE;
+      --gold-2: #C9A96E;
+      --gold-3: #8F6D36;
+      --ribbon-1: #6E1D27;
+      --ribbon-2: #451017;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 24%, var(--bg-2) 0%, var(--bg-1) 78%);
+      font-family: 'Lora', Georgia, serif;
+      color: var(--ink);
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #rainCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.72;
+      transition: opacity 0.45s ease;
+    }
+    #rainCanvas.hidden-rain { opacity: 0; }
+
+    #particleCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 90;
+    }
+
+    .scene {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 1120px;
+      min-height: 100vh;
+      padding: 0.8rem 1rem 1.2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .top-bar {
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.65rem;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-btn {
+      background: rgba(20, 24, 32, 0.86);
+      border: 1px solid rgba(201, 169, 110, 0.42);
+      color: var(--paper-1);
+      padding: 0.38rem 0.8rem;
+      border-radius: 9999px;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 0.86rem;
+      letter-spacing: 0.08em;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .ctrl-btn:hover:not(:disabled) {
+      background: rgba(74, 51, 40, 0.94);
+      border-color: var(--gold-2);
+      transform: translateY(-1px);
+    }
+    .ctrl-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+    .ctrl-btn.active {
+      background: rgba(74, 51, 40, 0.96);
+      border-color: var(--gold-1);
+      color: var(--gold-1);
+      box-shadow: 0 0 12px rgba(201, 169, 110, 0.22);
+    }
+
+    .audio-pill {
+      background: rgba(20, 24, 32, 0.88);
+      border: 1px solid rgba(201, 169, 110, 0.42);
+      border-radius: 9999px;
+      padding: 0.2rem 0.65rem 0.2rem 0.28rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: var(--paper-1);
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 0.8rem;
+    }
+
+    .rain-led {
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      background: rgba(234, 227, 210, 0.28);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .rain-led.live {
+      background: #9AD0EC;
+      box-shadow: 0 0 8px rgba(154, 208, 236, 0.9);
+    }
+    .rain-led.pulse {
+      background: var(--gold-1);
+      box-shadow: 0 0 12px var(--gold-1);
+    }
+
+    .vol-slider { width: 62px; accent-color: #C9A96E; cursor: pointer; }
+    .track-name {
+      max-width: 96px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--gold-1);
+      font-style: italic;
+    }
+
+    .audio-hint {
+      width: 100%;
+      max-width: 980px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.45rem 0.9rem;
+      margin-bottom: 0.55rem;
+      border-radius: 10px;
+      background: rgba(74, 51, 40, 0.36);
+      border: 1px solid rgba(245, 230, 190, 0.38);
+      color: var(--gold-1);
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 0.92rem;
+    }
+    .audio-hint.visible { display: flex; }
+
+    .book-stage {
+      position: relative;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 2400px;
+      margin: 0.25rem 0 1.05rem;
+    }
+
+    .book {
+      position: relative;
+      width: 900px;
+      max-width: 94vw;
+      height: 585px;
+      transform-style: preserve-3d;
+      transition: transform 0.65s cubic-bezier(0.25, 0.8, 0.25, 1);
+      touch-action: none;
+    }
+    .book.is-cover { transform: translateX(-25%); }
+    .book.is-back { transform: translateX(25%); }
+
+    .book::before,
+    .book::after {
+      content: "";
+      position: absolute;
+      top: 8px;
+      bottom: 8px;
+      width: 14px;
+      pointer-events: none;
+      z-index: 0;
+      transition: opacity 0.4s ease;
+      background: repeating-linear-gradient(
+        to right,
+        rgba(245, 230, 190, 0.92) 0px,
+        rgba(143, 109, 54, 0.88) 1.5px,
+        rgba(234, 227, 210, 0.95) 3px
+      );
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.6);
+    }
+    .book::before { left: -12px; border-radius: 5px 0 0 5px; border-left: 2.5px solid var(--leather-2); }
+    .book::after { right: -12px; border-radius: 0 5px 5px 0; border-right: 2.5px solid var(--leather-2); }
+    .book.is-cover::before, .book.is-back::after { opacity: 0; }
+
+    /* Dynamic spine crease & layered page-stack depth */
+    .spine-crease {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 50%;
+      width: 34px;
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 65;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      background:
+        linear-gradient(
+          90deg,
+          transparent 0%,
+          rgba(16, 10, 6, 0.34) 34%,
+          rgba(8, 5, 3, 0.62) 50%,
+          rgba(16, 10, 6, 0.34) 66%,
+          transparent 100%
+        );
+      filter: blur(2px);
+    }
+    .book:not(.is-cover):not(.is-back) .spine-crease { opacity: 0.72; }
+
+    .book-stack-left,
+    .book-stack-right {
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      width: var(--stack-left, 0px);
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0;
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+      background: repeating-linear-gradient(
+        to right,
+        rgba(120, 96, 62, 0.45) 0px,
+        rgba(245, 230, 190, 0.92) 1.5px,
+        rgba(56, 38, 26, 0.55) 3px
+      );
+      box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.45);
+    }
+    .book-stack-left {
+      left: calc(50% - var(--stack-left, 0px));
+      border-radius: 4px 0 0 4px;
+    }
+    .book-stack-right {
+      left: 50%;
+      width: var(--stack-right, 0px);
+      border-radius: 0 4px 4px 0;
+    }
+    .book:not(.is-cover) .book-stack-left { opacity: 0.95; }
+    .book:not(.is-back) .book-stack-right { opacity: 0.95; }
+
+    .bookmark-ribbon {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 16px;
+      height: calc(100% + 40px);
+      background: linear-gradient(90deg, var(--ribbon-2) 0%, var(--ribbon-1) 35%, #8F2B37 50%, var(--ribbon-1) 65%, var(--ribbon-2) 100%);
+      clip-path: polygon(0 0, 100% 0, 100% 94%, 50% 100%, 0 94%);
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.58);
+      z-index: 60;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+    .book.is-cover .bookmark-ribbon, .book.is-back .bookmark-ribbon { opacity: 0; }
+
+    /* Corner-peel hotspots for intuitive tactile book turning */
+    .corner-peel {
+      position: absolute;
+      bottom: 0;
+      width: 68px;
+      height: 68px;
+      z-index: 72;
+      border: 0;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      opacity: 0.55;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .corner-peel:hover:not(:disabled) { opacity: 1; }
+    .corner-peel:disabled { opacity: 0; pointer-events: none; }
+    .corner-peel.peel-right {
+      right: 0;
+      border-radius: 0 0 12px 0;
+      background: linear-gradient(135deg, transparent 58%, rgba(245, 230, 190, 0.22) 82%, rgba(36, 22, 16, 0.45) 100%);
+    }
+    .corner-peel.peel-left {
+      left: 0;
+      border-radius: 0 0 0 12px;
+      background: linear-gradient(225deg, transparent 58%, rgba(245, 230, 190, 0.22) 82%, rgba(36, 22, 16, 0.45) 100%);
+    }
+    .corner-peel.peel-right::after,
+    .corner-peel.peel-left::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      width: 34px;
+      height: 34px;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .corner-peel.peel-right::after {
+      right: 0;
+      background: linear-gradient(315deg, var(--paper-1) 0%, var(--paper-2) 52%, rgba(36, 22, 16, 0.35) 100%);
+      clip-path: polygon(100% 0, 0 100%, 100% 100%);
+      box-shadow: -3px -3px 8px rgba(0, 0, 0, 0.32);
+    }
+    .corner-peel.peel-left::after {
+      left: 0;
+      background: linear-gradient(45deg, var(--paper-1) 0%, var(--paper-2) 52%, rgba(36, 22, 16, 0.35) 100%);
+      clip-path: polygon(0 0, 0 100%, 100% 100%);
+      box-shadow: 3px -3px 8px rgba(0, 0, 0, 0.32);
+    }
+    .corner-peel.peel-right:hover:not(:disabled)::after { transform: translate(-5px, -5px) rotate(-6deg); }
+    .corner-peel.peel-left:hover:not(:disabled)::after { transform: translate(5px, -5px) rotate(6deg); }
+
+    .sheet {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 50%;
+      height: 100%;
+      transform-origin: left center;
+      transform-style: preserve-3d;
+      transform: rotateY(0deg) translateZ(0px);
+      transition: transform 0.78s cubic-bezier(0.22, 0.78, 0.2, 1);
+      cursor: grab;
+      will-change: transform;
+    }
+    .sheet:active { cursor: grabbing; }
+    .sheet.dragging,
+    .sheet.animating { transition: none !important; }
+    .sheet.flipped { transform: rotateY(-180deg) translateZ(0px); }
+
+    .face {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 1.8rem 1.85rem 1.35rem;
+      overflow: hidden;
+    }
+
+    .face-front {
+      transform: rotateY(0deg) translateZ(0.6px);
+      background:
+        linear-gradient(to right, rgba(36, 22, 16, 0.2) 0%, rgba(36, 22, 16, 0.05) 7%, transparent 18%),
+        radial-gradient(circle at 75% 30%, rgba(255,255,255,0.28), transparent 60%),
+        linear-gradient(135deg, var(--paper-1) 0%, #DFD6C2 58%, var(--paper-2) 100%);
+      border-radius: 2px 10px 10px 2px;
+      box-shadow: inset 3px 0 12px rgba(36, 22, 16, 0.14), 2px 5px 16px rgba(0, 0, 0, 0.26);
+      border-right: 1px solid rgba(74, 51, 40, 0.24);
+    }
+
+    .face-back {
+      transform: rotateY(180deg) translateZ(0.6px);
+      background:
+        linear-gradient(to left, rgba(36, 22, 16, 0.2) 0%, rgba(36, 22, 16, 0.05) 7%, transparent 18%),
+        radial-gradient(circle at 25% 30%, rgba(255,255,255,0.28), transparent 60%),
+        linear-gradient(225deg, var(--paper-1) 0%, #DFD6C2 58%, var(--paper-2) 100%);
+      border-radius: 10px 2px 2px 10px;
+      box-shadow: inset -3px 0 12px rgba(36, 22, 16, 0.14), -2px 5px 16px rgba(0, 0, 0, 0.26);
+      border-left: 1px solid rgba(74, 51, 40, 0.24);
+    }
+
+    .turn-shadow {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: var(--turn-shadow, 0);
+      background:
+        linear-gradient(90deg, rgba(14, 9, 5, 0.68) 0%, rgba(14, 9, 5, 0.22) 26%, transparent 68%),
+        radial-gradient(circle at var(--crease-x, 22%) 50%, rgba(12, 8, 5, 0.56) 0%, transparent 72%);
+      transition: opacity 0.25s ease;
+      z-index: 12;
+    }
+    .turn-sheen {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: var(--turn-sheen, 0);
+      background: linear-gradient(
+        108deg,
+        transparent 8%,
+        rgba(245, 230, 190, 0.12) 34%,
+        rgba(245, 230, 190, 0.58) 50%,
+        rgba(201, 169, 110, 0.22) 64%,
+        transparent 90%
+      );
+      background-size: 230% 100%;
+      background-position: var(--sheen-pos, 100% 0%);
+      transition: opacity 0.25s ease;
+      mix-blend-mode: screen;
+      z-index: 13;
+    }
+    .leather-cover .turn-sheen,
+    .leather-cover-back .turn-sheen {
+      background: linear-gradient(
+        105deg,
+        transparent 12%,
+        rgba(245, 230, 190, 0.18) 38%,
+        rgba(245, 230, 190, 0.72) 50%,
+        rgba(201, 169, 110, 0.32) 62%,
+        transparent 88%
+      );
+    }
+    .sheet.dragging .turn-shadow,
+    .sheet.dragging .turn-sheen,
+    .sheet.animating .turn-shadow,
+    .sheet.animating .turn-sheen { transition: none !important; }
+    .sheet.turning-pulse .turn-shadow { animation: pageShadowPulse 0.78s ease; }
+    .sheet.turning-pulse .turn-sheen { animation: pageSheenGlide 0.78s ease; }
+
+    @keyframes pageShadowPulse { 0% { opacity: 0; } 45% { opacity: 0.85; } 100% { opacity: 0; } }
+    @keyframes pageSheenGlide {
+      0% { opacity: 0; background-position: 100% 0%; }
+      35% { opacity: 0.95; }
+      100% { opacity: 0; background-position: 0% 0%; }
+    }
+
+    .leather-cover {
+      transform: rotateY(0deg) translateZ(0.5px);
+      background:
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 2px, transparent 2px, transparent 5px),
+        radial-gradient(circle at 28% 20%, rgba(131, 90, 69, 0.45), transparent 52%),
+        linear-gradient(145deg, var(--leather-1) 0%, #311F17 48%, var(--leather-2) 100%);
+      color: var(--gold-2);
+      border-radius: 4px 12px 12px 4px;
+      border-left: 12px solid var(--leather-edge);
+      box-shadow: inset 8px 0 16px rgba(0, 0, 0, 0.65), 10px 16px 34px rgba(0, 0, 0, 0.66);
+      padding: 1.7rem;
+    }
+    .leather-cover-back {
+      transform: rotateY(180deg) translateZ(0.5px);
+      background:
+        repeating-linear-gradient(-45deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 2px, transparent 2px, transparent 5px),
+        radial-gradient(circle at 70% 20%, rgba(131, 90, 69, 0.35), transparent 52%),
+        linear-gradient(215deg, var(--leather-1) 0%, #311F17 48%, var(--leather-2) 100%);
+      color: var(--gold-2);
+      border-radius: 12px 4px 4px 12px;
+      border-right: 12px solid var(--leather-edge);
+      box-shadow: inset -8px 0 16px rgba(0, 0, 0, 0.65), -10px 16px 34px rgba(0, 0, 0, 0.66);
+      padding: 1.7rem;
+    }
+    .endpaper-left {
+      transform: rotateY(180deg) translateZ(0.5px);
+      background: linear-gradient(225deg, #2E1B13 0%, #1C100B 100%);
+      border-left: 8px solid var(--leather-edge);
+      border-radius: 10px 2px 2px 10px;
+      color: rgba(245, 230, 190, 0.72);
+    }
+
+    .cover-frame {
+      width: 100%;
+      height: 100%;
+      border: 1.5px solid rgba(245, 230, 190, 0.7);
+      border-radius: 4px;
+      padding: 1.45rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      box-shadow: inset 0 0 0 5px rgba(36, 22, 16, 0.62), inset 0 0 0 6.5px rgba(201, 169, 110, 0.42);
+    }
+
+    .brass-corner {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      border: 3px solid var(--gold-1);
+      pointer-events: none;
+    }
+    .brass-tl { top: -2px; left: -2px; border-right: none; border-bottom: none; border-radius: 3px 0 0 0; }
+    .brass-tr { top: -2px; right: -2px; border-left: none; border-bottom: none; border-radius: 0 3px 0 0; }
+    .brass-bl { bottom: -2px; left: -2px; border-right: none; border-top: none; border-radius: 0 0 0 3px; }
+    .brass-br { bottom: -2px; right: -2px; border-left: none; border-top: none; border-radius: 0 0 3px 0; }
+
+    .embossed-title { font-family: 'Playfair Display', Georgia, serif; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-1); text-shadow: 0 2px 5px rgba(0,0,0,0.78); }
+    .embossed-sub { font-family: 'Cormorant Garamond', Georgia, serif; letter-spacing: 0.22em; text-transform: uppercase; color: rgba(245, 230, 190, 0.9); }
+
+    .page-header {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--leather-1);
+      text-align: center;
+      padding-bottom: 0.42rem;
+      border-bottom: 1px solid rgba(143, 109, 54, 0.45);
+      margin-bottom: 0.55rem;
+    }
+    .page-footer { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 0.82rem; color: var(--ink-muted); text-align: center; letter-spacing: 0.14em; margin-top: 0.4rem; }
+    .chapter-label { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 0.75rem; letter-spacing: 0.26em; text-transform: uppercase; color: var(--leather-1); font-weight: 600; }
+    .chapter-title { font-family: 'Playfair Display', Georgia, serif; font-size: 1.4rem; font-weight: 600; color: var(--leather-2); margin: 0.08rem 0 0.55rem; }
+    .story-body { font-family: 'Lora', Georgia, serif; font-size: 0.82rem; line-height: 1.66; color: var(--ink); text-align: justify; }
+    .story-body p { margin: 0 0 0.6rem; }
+    .story-body p:last-child { margin-bottom: 0; }
+    .dialogue { font-style: italic; color: #1A1310; }
+
+    /* RTL & Arabic Typography Support for Book Content and UI Indicators */
+    body.lang-ar .face:not(.leather-cover):not(.leather-cover-back) .page-header,
+    body.lang-ar .face:not(.leather-cover):not(.leather-cover-back) .chapter-label,
+    body.lang-ar .face:not(.leather-cover):not(.leather-cover-back) .chapter-title,
+    body.lang-ar .face:not(.leather-cover):not(.leather-cover-back) .story-body,
+    body.lang-ar .mobile-page:not(.leather-cover):not(.leather-cover-back) .page-header,
+    body.lang-ar .mobile-page:not(.leather-cover):not(.leather-cover-back) .chapter-label,
+    body.lang-ar .mobile-page:not(.leather-cover):not(.leather-cover-back) .chapter-title,
+    body.lang-ar .mobile-page:not(.leather-cover):not(.leather-cover-back) .story-body {
+      direction: rtl;
+      text-align: right;
+      font-family: 'Amiri', 'Cairo', Georgia, serif;
+    }
+    body.lang-ar .page-header,
+    body.lang-ar .chapter-label {
+      letter-spacing: 0;
+      font-family: 'Cairo', 'Amiri', sans-serif;
+    }
+    body.lang-ar .chapter-title {
+      font-family: 'Amiri', 'Cairo', serif;
+      font-size: 1.55rem;
+      line-height: 1.35;
+    }
+    body.lang-ar .story-body {
+      font-size: 0.98rem;
+      line-height: 1.85;
+      text-align: justify;
+    }
+    body.lang-ar .dialogue {
+      font-style: normal;
+      color: #3B2418;
+    }
+    body.lang-ar .drop-cap::first-letter {
+      float: right;
+      padding: 0.08rem 0.35rem 0.04rem 0.45rem;
+      margin-left: 0.32rem;
+      margin-right: 0;
+      font-family: 'Amiri', serif;
+      font-size: 2.5rem;
+      line-height: 1.05;
+    }
+    body.lang-ar .embossed-sub,
+    body.lang-ar .cover-frame p,
+    body.lang-ar .hint-text,
+    body.lang-ar #pageIndicator,
+    body.lang-ar .brand-label {
+      font-family: 'Cairo', 'Amiri', serif;
+      letter-spacing: 0;
+    }
+
+    .illustration-frame {
+      width: 100%;
+      flex: 1;
+      max-height: 385px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 2px solid rgba(143, 109, 54, 0.65);
+      box-shadow: 0 0 0 3px rgba(234, 227, 210, 0.92), 0 0 0 4.5px rgba(201, 169, 110, 0.5), 0 10px 22px rgba(36, 22, 16, 0.34);
+      background: #141820;
+      position: relative;
+    }
+    .illustration-frame svg, .illustration-frame img { width: 100%; height: 100%; display: block; object-fit: cover; }
+
+    .living-art-stage { position: relative; width: 100%; height: 100%; overflow: hidden; }
+    .living-art-base { width: 100%; height: 100%; transform-origin: center center; transition: transform 0.35s ease; }
+    .living-art-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+    .living-art-badge {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      z-index: 4;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 0.66rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(245, 230, 190, 0.88);
+      background: rgba(16, 19, 26, 0.66);
+      border: 1px solid rgba(201, 169, 110, 0.35);
+      padding: 2px 7px;
+      border-radius: 9999px;
+      pointer-events: none;
+    }
+
+    .cover-emblem-wrap { animation: emblemBreath 5.2s ease-in-out infinite; }
+    .art-breath { transform-box: fill-box; transform-origin: center; animation: catBreath 3.6s ease-in-out infinite; }
+    .art-purr { transform-box: fill-box; transform-origin: center; animation: catPurr 2.4s ease-in-out infinite; }
+    .art-tail-sway { transform-box: fill-box; transform-origin: 15% 85%; animation: tailSway 4.8s ease-in-out infinite; }
+    .art-blink { transform-box: fill-box; transform-origin: center; animation: eyeBlink 6.5s ease-in-out infinite; }
+    .art-ear-twitch { transform-box: fill-box; transform-origin: bottom center; animation: earTwitch 8.5s ease-in-out infinite; }
+    .art-breeze-left { transform-box: fill-box; transform-origin: top center; animation: breezeLeft 5.8s ease-in-out infinite; }
+    .art-breeze-right { transform-box: fill-box; transform-origin: top center; animation: breezeRight 6.4s ease-in-out infinite; }
+
+    body.motion-paused .cover-emblem-wrap,
+    body.motion-paused .art-breath,
+    body.motion-paused .art-purr,
+    body.motion-paused .art-tail-sway,
+    body.motion-paused .art-blink,
+    body.motion-paused .art-ear-twitch,
+    body.motion-paused .art-breeze-left,
+    body.motion-paused .art-breeze-right { animation-play-state: paused; }
+
+    @keyframes emblemBreath { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-3px) scale(1.03); } }
+    @keyframes catBreath { 0%, 100% { transform: scale(1); } 50% { transform: scaleY(1.035) scaleX(0.985); } }
+    @keyframes catPurr { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.022, 0.985); } }
+    @keyframes tailSway { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(5.5deg); } }
+    @keyframes eyeBlink { 0%, 92%, 100% { transform: scaleY(1); } 95%, 97% { transform: scaleY(0.12); } }
+    @keyframes earTwitch { 0%, 88%, 100% { transform: rotate(0deg); } 91% { transform: rotate(-9deg); } 94% { transform: rotate(3deg); } }
+    @keyframes breezeLeft { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-2.2deg) translateX(-2px); } }
+    @keyframes breezeRight { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(2deg) translateX(2px); } }
+
+    .controls-bar { display: flex; align-items: center; justify-content: center; gap: 0.65rem; flex-wrap: wrap; z-index: 20; }
+    .progress-track { width: 220px; max-width: 70vw; height: 3px; background: rgba(234, 227, 210, 0.18); border-radius: 9999px; overflow: hidden; margin-top: 0.3rem; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--gold-3), var(--gold-1)); transition: width 0.35s ease; }
+
+    .mobile-book { display: none; position: relative; width: 100%; max-width: 420px; height: 590px; perspective: 1600px; touch-action: none; }
+    .mobile-page {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 1.55rem 1.35rem 1.25rem;
+      overflow-y: auto;
+      transform-origin: left center;
+      transition: transform 0.44s cubic-bezier(0.22, 0.82, 0.2, 1);
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55);
+      cursor: grab;
+      will-change: transform;
+    }
+    .mobile-page::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: var(--m-curl, 0);
+      background: linear-gradient(90deg, rgba(16, 10, 6, 0.52) 0%, rgba(245, 230, 190, 0.22) 35%, transparent 78%);
+      border-radius: inherit;
+    }
+    .mobile-page.dragging,
+    .mobile-page.animating { transition: none !important; cursor: grabbing; }
+    .mobile-page.paper { background: linear-gradient(135deg, var(--paper-1) 0%, #DFD6C2 55%, var(--paper-2) 100%); border-left: 6px solid var(--leather-1); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 10, 14, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 120;
+      padding: 1rem;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card { background: #1C1816; border: 1px solid rgba(201, 169, 110, 0.45); border-radius: 14px; max-width: 480px; width: 100%; padding: 1.35rem; color: var(--paper-1); }
+
+    .hint-text { font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; color: rgba(234, 227, 210, 0.65); font-size: 0.9rem; margin-top: 0.5rem; text-align: center; }
+
+    @media (max-width: 900px) {
+      .book { display: none; }
+      .mobile-book { display: block; }
+      .story-body { font-size: 0.89rem; line-height: 1.66; }
+      .illustration-frame { max-height: 390px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="rainCanvas" aria-hidden="true"></canvas>
+  <canvas id="particleCanvas" aria-hidden="true"></canvas>
+  <audio id="bgAudio" src="./05.Bahebak.mp3" loop preload="auto"></audio>
+
+  <main class="scene">
+    <div class="top-bar">
+      <div class="brand-label text-xs tracking-[0.22em] uppercase text-[#EAE3D2]/85" style="font-family:'Cormorant Garamond',serif;">
+        ✦ Scarce · Collector’s Edition
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="toggleLangBtn" type="button" class="ctrl-btn active" title="Switch Story Language (EN / AR)">
+          <span id="langLabel">EN / AR: EN</span>
+        </button>
+        <div class="audio-pill" title="Web Audio Rain Engine">
+          <span id="rainLed" class="rain-led" aria-hidden="true"></span>
+          <button id="toggleRainAudioBtn" class="ctrl-btn !py-1 !px-2.5 !text-xs">
+            <span id="rainAudioLabel">Rain Audio: Off</span>
+          </button>
+          <input id="rainVolume" type="range" min="0" max="1" step="0.02" value="0.65" class="vol-slider" title="Rain Volume" />
+          <button id="testRainBtn" class="ctrl-btn !py-1 !px-2 !text-xs" title="Play a soft raindrop ping & enable audio">Test Ping</button>
+        </div>
+
+        <div class="audio-pill" title="Optional Background Song">
+          <label class="ctrl-btn !py-1 !px-2.5 !text-xs cursor-pointer">
+            <span id="uploadSongLabel">Upload Song</span>
+            <input id="musicFileInput" type="file" accept="audio/*" class="hidden" />
+          </label>
+          <button id="musicPlayBtn" class="ctrl-btn !py-1 !px-2.5 !text-xs">Play</button>
+          <input id="musicVolume" type="range" min="0" max="1" step="0.02" value="0.45" class="vol-slider" title="Music Volume" />
+          <span id="musicTrackName" class="track-name">05.Bahebak.mp3</span>
+        </div>
+
+        <button id="openArtModalBtn" class="ctrl-btn">Swap Art</button>
+        <button id="toggleMotionBtn" class="ctrl-btn active"><span id="motionLabel">Motion: On</span></button>
+        <button id="toggleRainVisualBtn" class="ctrl-btn active"><span id="rainVisualLabel">Rain: On</span></button>
+        <button id="toggleSoundBtn" class="ctrl-btn active"><span id="soundLabel">Sound: On</span></button>
+      </div>
+    </div>
+
+    <div id="audioUnlockHint" class="audio-hint" role="status">
+      <span>Audio is paused by browser autoplay rules. Tap once to unlock gentle November rain.</span>
+      <button id="unlockAudioBtn" class="ctrl-btn !py-1 !px-3 !text-xs active">Enable Rain Audio</button>
+    </div>
+
+    <div class="book-stage">
+      <div id="desktopBook" class="book is-cover" aria-label="Scarce 3D Flipbook">
+        <div class="book-stack-left" aria-hidden="true"></div>
+        <div class="book-stack-right" aria-hidden="true"></div>
+        <div class="spine-crease" aria-hidden="true"></div>
+        <div class="bookmark-ribbon" aria-hidden="true"></div>
+        <button id="peelLeftBtn" type="button" class="corner-peel peel-left" aria-label="Turn previous page from corner"></button>
+        <button id="peelRightBtn" type="button" class="corner-peel peel-right" aria-label="Turn next page from corner"></button>
+      </div>
+      <div id="mobileBook" class="mobile-book" aria-label="Scarce Mobile Reader"></div>
+    </div>
+
+    <div class="controls-bar">
+      <button id="prevBtn" class="ctrl-btn" disabled>← Previous</button>
+      <div class="flex flex-col items-center px-2">
+        <span id="pageIndicator" class="text-sm tracking-widest text-[#EAE3D2]/90" style="font-family:'Cormorant Garamond',serif;">Cover</span>
+        <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+      </div>
+      <button id="nextBtn" class="ctrl-btn">Next →</button>
+      <button id="restartBtn" class="ctrl-btn hidden">Restart</button>
+    </div>
+
+    <p class="hint-text">Drag or swipe pages to turn · Click “Rain Audio: Off” or “Test Ping” if you don’t hear the rain</p>
+  </main>
+
+  <div id="artModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="artModalTitle">
+    <div class="modal-card">
+      <div class="flex items-center justify-between border-b border-[#C9A96E]/30 pb-3 mb-4">
+        <h2 id="artModalTitle" class="text-lg tracking-wider text-[#F5E6BE]" style="font-family:'Playfair Display',serif;">Chapter Artwork Manager</h2>
+        <button id="closeArtModalBtn" class="text-[#EAE3D2]/70 hover:text-white text-xl leading-none px-2">×</button>
+      </div>
+      <p class="text-xs text-[#EAE3D2]/75 mb-4 leading-relaxed">Swap any chapter’s painterly SVG illustration with your own image (stored locally in your browser).</p>
+      <div class="space-y-3">
+        <div class="flex items-center justify-between gap-2 bg-[#26201D] p-2.5 rounded-lg border border-[#C9A96E]/20">
+          <span class="text-sm" style="font-family:'Cormorant Garamond',serif;">Chapter I — The Quiet Routine</span>
+          <label class="ctrl-btn !py-1 !px-3 text-xs cursor-pointer">Choose Image<input type="file" accept="image/*" data-ch="ch1" class="hidden art-file-input" /></label>
+        </div>
+        <div class="flex items-center justify-between gap-2 bg-[#26201D] p-2.5 rounded-lg border border-[#C9A96E]/20">
+          <span class="text-sm" style="font-family:'Cormorant Garamond',serif;">Chapter II — Into the Mist</span>
+          <label class="ctrl-btn !py-1 !px-3 text-xs cursor-pointer">Choose Image<input type="file" accept="image/*" data-ch="ch2" class="hidden art-file-input" /></label>
+        </div>
+        <div class="flex items-center justify-between gap-2 bg-[#26201D] p-2.5 rounded-lg border border-[#C9A96E]/20">
+          <span class="text-sm" style="font-family:'Cormorant Garamond',serif;">Chapter III — The Nameless Melody</span>
+          <label class="ctrl-btn !py-1 !px-3 text-xs cursor-pointer">Choose Image<input type="file" accept="image/*" data-ch="ch3" class="hidden art-file-input" /></label>
+        </div>
+        <div class="flex items-center justify-between gap-2 bg-[#26201D] p-2.5 rounded-lg border border-[#C9A96E]/20">
+          <span class="text-sm" style="font-family:'Cormorant Garamond',serif;">Chapter IV — Scarce</span>
+          <label class="ctrl-btn !py-1 !px-3 text-xs cursor-pointer">Choose Image<input type="file" accept="image/*" data-ch="ch4" class="hidden art-file-input" /></label>
+        </div>
+      </div>
+      <div class="flex items-center justify-between mt-5 pt-3 border-t border-[#C9A96E]/25">
+        <button id="resetArtBtn" class="text-xs text-[#C9A96E] hover:underline">Reset to Default Paintings</button>
+        <button id="doneArtBtn" class="ctrl-btn !py-1.5 !px-4 text-xs">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. GOLD-FOIL SHQAWA EMBLEM (NO GUITAR) & LIVING SVG ARTWORK
+       ========================================================================== */
+    const coverEmblemSVG = `
+      <svg width="136" height="148" viewBox="0 0 136 148" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="goldFoil" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#F5E6BE"/>
+            <stop offset="50%" stop-color="#C9A96E"/>
+            <stop offset="100%" stop-color="#8F6D36"/>
+          </linearGradient>
+        </defs>
+        <circle cx="68" cy="74" r="56" stroke="url(#goldFoil)" stroke-width="1.2" opacity="0.58"/>
+        <circle cx="68" cy="74" r="50" stroke="url(#goldFoil)" stroke-width="0.7" stroke-dasharray="3 4" opacity="0.58"/>
+        <path d="M40 50 L36 22 L57 38 C63 36 73 36 79 38 L100 22 L96 50 C104 60 104 76 94 86 C86 94 77 96 68 96 C59 96 50 94 42 86 C32 76 32 60 40 50 Z" stroke="url(#goldFoil)" stroke-width="1.8" fill="rgba(36,22,16,0.35)"/>
+        <path d="M44 48 L42 30 L55 41" stroke="url(#goldFoil)" stroke-width="1.1" opacity="0.75"/>
+        <path d="M92 48 L94 30 L81 41" stroke="url(#goldFoil)" stroke-width="1.1" opacity="0.75"/>
+        <ellipse cx="54" cy="64" rx="6.2" ry="4.6" stroke="url(#goldFoil)" stroke-width="1.5"/>
+        <circle cx="54" cy="64" r="2.2" fill="url(#goldFoil)"/>
+        <ellipse cx="82" cy="64" rx="6.2" ry="4.6" stroke="url(#goldFoil)" stroke-width="1.5"/>
+        <circle cx="82" cy="64" r="2.2" fill="url(#goldFoil)"/>
+        <path d="M68 70 L64.5 75.5 L71.5 75.5 Z" stroke="url(#goldFoil)" stroke-width="1.3" fill="url(#goldFoil)"/>
+        <path d="M68 75.5 Q62 81 57 79 M68 75.5 Q74 81 79 79" stroke="url(#goldFoil)" stroke-width="1.3" stroke-linecap="round"/>
+        <line x1="26" y1="67" x2="46" y2="70" stroke="url(#goldFoil)" stroke-width="1" opacity="0.75"/>
+        <line x1="25" y1="75" x2="46" y2="75" stroke="url(#goldFoil)" stroke-width="1" opacity="0.75"/>
+        <line x1="110" y1="67" x2="90" y2="70" stroke="url(#goldFoil)" stroke-width="1" opacity="0.75"/>
+        <line x1="111" y1="75" x2="90" y2="75" stroke="url(#goldFoil)" stroke-width="1" opacity="0.75"/>
+        <path d="M45 93 Q68 104 91 93" stroke="url(#goldFoil)" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="68" cy="103" r="5.5" stroke="url(#goldFoil)" stroke-width="1.5" fill="rgba(201,169,110,0.22)"/>
+        <line x1="68" y1="103" x2="68" y2="108.5" stroke="url(#goldFoil)" stroke-width="1.2"/>
+        <path d="M91 97 C109 102 114 118 101 125 C92 130 83 123 86 116" stroke="url(#goldFoil)" stroke-width="1.5" stroke-linecap="round" opacity="0.8"/>
+      </svg>
+    `;
+
+    const ch1SVG = `
+      <svg viewBox="0 0 340 420" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="c1Wall" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3E3229"/><stop offset="55%" stop-color="#2D241E"/><stop offset="100%" stop-color="#1E1713"/></linearGradient>
+          <linearGradient id="c1Sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2D3A4D"/><stop offset="55%" stop-color="#4A5B70"/><stop offset="100%" stop-color="#2A313D"/></linearGradient>
+          <radialGradient id="c1LampGlow" cx="0.22" cy="0.48" r="0.62"><stop offset="0%" stop-color="#FFE0A3" stop-opacity="0.68"/><stop offset="50%" stop-color="#C98A42" stop-opacity="0.18"/><stop offset="100%" stop-color="#000000" stop-opacity="0"/></radialGradient>
+        </defs>
+        <rect width="340" height="420" fill="url(#c1Wall)"/>
+        <rect x="190" y="28" width="136" height="252" fill="url(#c1Sky)" stroke="#1B130F" stroke-width="7"/>
+        <path d="M190 280 V182 H214 V152 H242 V194 H268 V138 H298 V186 H326 V280 Z" fill="#1F2733" opacity="0.86"/>
+        <line x1="258" y1="28" x2="258" y2="280" stroke="#1E1510" stroke-width="5"/>
+        <line x1="190" y1="154" x2="326" y2="154" stroke="#1E1510" stroke-width="5"/>
+        <rect x="176" y="276" width="164" height="16" rx="2" fill="#5D3E2B"/>
+        <circle cx="96" cy="76" r="28" fill="#2A1C15" stroke="#C9A96E" stroke-width="2.5"/>
+        <circle cx="96" cy="76" r="23" fill="#EAE3D2"/>
+        <line x1="96" y1="76" x2="96" y2="59" stroke="#241B17" stroke-width="1.6" stroke-linecap="round"/>
+        <line x1="96" y1="76" x2="104" y2="88" stroke="#241B17" stroke-width="2.3" stroke-linecap="round"/>
+        <rect x="0" y="276" width="176" height="144" fill="#2B1E17"/>
+        <rect x="0" y="274" width="178" height="12" fill="#4D3526"/>
+        <path d="M22 274 L38 192 L62 184" stroke="#1D1816" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <polygon points="48,186 82,172 72,202 42,196" fill="#2C2725"/>
+        <ellipse cx="66" cy="196" rx="10" ry="5" fill="#FFF0C4"/>
+        <rect width="340" height="420" fill="url(#c1LampGlow)"/>
+        <g transform="translate(88, 126)" class="art-breeze-left">
+          <ellipse cx="38" cy="36" rx="22" ry="25" fill="#1F1613"/>
+          <circle cx="16" cy="42" r="11" fill="#1A120F"/>
+          <rect x="33" y="54" width="12" height="16" fill="#DFC0A8"/>
+          <ellipse cx="42" cy="38" rx="16" ry="19" fill="#E8C9B2"/>
+          <path d="M24 34 C26 16 54 14 58 32 C50 22 36 22 24 34 Z" fill="#241915"/>
+          <path d="M44 37 Q49 35 53 37" stroke="#2D1E18" stroke-width="1.4" fill="none"/>
+          <path d="M16 74 C22 64 56 64 64 74 L74 150 L4 150 Z" fill="#E6DAC3"/>
+        </g>
+        <g transform="translate(216, 188)">
+          <path d="M62 78 C84 82 92 64 82 48" stroke="#D8D4CE" stroke-width="11" stroke-linecap="round" fill="none" class="art-tail-sway"/>
+          <ellipse cx="42" cy="64" rx="24" ry="26" fill="#E5E2DC" class="art-breath"/>
+          <path d="M28 52 Q36 58 26 68 M54 50 Q46 58 58 68" stroke="#8C8780" stroke-width="2.6" fill="none" class="art-breath"/>
+          <circle cx="40" cy="30" r="18" fill="#ECEAE4"/>
+          <polygon points="24,18 26,0 38,14" fill="#DDD9D2" class="art-ear-twitch"/>
+          <polygon points="44,14 55,0 56,19" fill="#DDD9D2"/>
+          <g class="art-blink">
+            <circle cx="33" cy="29" r="3.4" fill="#D99B26"/><circle cx="33" cy="29" r="1.5" fill="#1A1512"/>
+            <circle cx="47" cy="29" r="3.4" fill="#D99B26"/><circle cx="47" cy="29" r="1.5" fill="#1A1512"/>
+          </g>
+          <path d="M25 44 Q40 50 55 44" stroke="#62D94E" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+          <circle cx="40" cy="51" r="3.8" fill="#1B6FD9" stroke="#D8E6FA" stroke-width="0.6"/>
+        </g>
+      </svg>
+    `;
+
+    const ch2SVG = `
+      <svg viewBox="0 0 340 420" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="c2Mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#141923"/><stop offset="52%" stop-color="#334154"/><stop offset="100%" stop-color="#171C24"/></linearGradient>
+          <radialGradient id="c2Glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0%" stop-color="#FFE6B0" stop-opacity="0.92"/><stop offset="100%" stop-color="#000000" stop-opacity="0"/></radialGradient>
+        </defs>
+        <rect width="340" height="420" fill="url(#c2Mist)"/>
+        <polygon points="0,0 116,84 116,288 0,368" fill="#12161D"/>
+        <polygon points="340,0 224,84 224,288 340,368" fill="#161B24"/>
+        <polygon points="0,368 116,288 224,288 340,368 340,420 0,420" fill="#1B212B"/>
+        <circle cx="170" cy="148" r="96" fill="url(#c2Glow)"/>
+        <rect x="168" y="154" width="4" height="134" fill="#0E1117"/>
+        <polygon points="158,140 182,140 177,158 163,158" fill="#FFF0C8"/>
+        <g transform="translate(88, 178)">
+          <circle cx="24" cy="22" r="12" fill="#151314"/>
+          <path d="M18 34 C8 46 4 90 2 146 L48 146 C44 96 42 46 32 34 Z" fill="#1E2128"/>
+        </g>
+        <g transform="translate(158, 294)">
+          <path d="M2 12 C-12 6 -14 -2 -8 -8" stroke="#DEDBD4" stroke-width="4.5" stroke-linecap="round" fill="none" class="art-tail-sway"/>
+          <ellipse cx="16" cy="12" rx="13" ry="7" fill="#EAE7E1" class="art-breath"/>
+          <circle cx="29" cy="6" r="6.5" fill="#ECEAE4"/>
+          <path d="M23 11 Q28 14 33 11" stroke="#62D94E" stroke-width="2.2" fill="none"/>
+          <circle cx="28" cy="14" r="1.8" fill="#1B6FD9"/>
+        </g>
+      </svg>
+    `;
+
+    const ch3SVG = `
+      <img
+        src="./GEM_PHOTO_4D83686B-80D8-4B27-9BA4-606BC7F51BBA_L0_001_recent_photo_ED5BCD10-A156-4A27-828F-D953EAE863AD.jpg"
+        alt="Chapter III — The Nameless Melody sketch illustration"
+        class="w-full h-full object-cover"
+        onerror="this.onerror=null;this.src='https://placehold.co/340x420/241610/F5E6BE?text=Chapter+III';"
+      />
+    `;
+
+    const ch4SVG = `
+      <svg viewBox="0 0 340 420" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="c4Mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#141922"/><stop offset="55%" stop-color="#3F4B5E"/><stop offset="100%" stop-color="#1A2029"/></linearGradient>
+          <radialGradient id="c4Lantern" cx="0.5" cy="0.5" r="0.5"><stop offset="0%" stop-color="#FFE6B8" stop-opacity="0.92"/><stop offset="100%" stop-color="#D99B52" stop-opacity="0"/></radialGradient>
+        </defs>
+        <rect width="340" height="420" fill="url(#c4Mist)"/>
+        <polygon points="0,0 138,82 138,288 0,374" fill="#13171F" opacity="0.92"/>
+        <polygon points="340,0 262,82 262,288 340,374" fill="#13171F" opacity="0.88"/>
+        <polygon points="0,374 138,288 262,288 340,374 340,420 0,420" fill="#191E26"/>
+        <circle cx="222" cy="198" r="82" fill="url(#c4Lantern)"/>
+        <polygon points="172,190 272,190 280,205 164,205" fill="#3F271A"/>
+        <circle cx="222" cy="224" r="8" fill="#161413"/>
+        <path d="M210 234 C210 231 234 231 234 234 L238 292 L206 292 Z" fill="#161413"/>
+        <g transform="translate(76, 182)" class="art-breeze-right">
+          <path d="M22 44 C12 52 6 92 2 172 L58 172 C54 108 50 56 36 44 Z" fill="#0F1218"/>
+          <circle cx="29" cy="26" r="13.5" fill="#0F1218"/>
+          <g transform="translate(26, 62)">
+            <ellipse cx="12" cy="12" rx="12" ry="8" fill="#E8E5DF" class="art-breath"/>
+            <circle cx="21" cy="3" r="7" fill="#ECEAE4"/>
+            <path d="M16 9 Q21 11 26 9" stroke="#62D94E" stroke-width="1.8" fill="none"/>
+            <circle cx="21" cy="11" r="1.5" fill="#1B6FD9"/>
+          </g>
+        </g>
+      </svg>
+    `;
+
+    const closingMotifSVG = `
+      <svg width="124" height="60" viewBox="0 0 110 58" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <line x1="6" y1="22" x2="104" y2="22" stroke="#C9A96E" stroke-width="0.9" opacity="0.72"/>
+        <line x1="12" y1="28" x2="98" y2="28" stroke="#C9A96E" stroke-width="0.9" opacity="0.72"/>
+        <line x1="18" y1="34" x2="92" y2="34" stroke="#C9A96E" stroke-width="0.9" opacity="0.72"/>
+        <g transform="translate(66, 8)" fill="#EAE3D2" stroke="#8F6D36" stroke-width="0.9">
+          <ellipse cx="8" cy="11" rx="4.2" ry="3.2"/><circle cx="4" cy="5.5" r="1.5"/><circle cx="8" cy="3.8" r="1.5"/><circle cx="12" cy="5.5" r="1.5"/>
+        </g>
+      </svg>
+    `;
+
+    /* ==========================================================================
+       2. CUSTOM ART, BILINGUAL TRANSLATIONS & STORY CONTENT
+       ========================================================================== */
+    const defaultArt = { ch1: ch1SVG, ch2: ch2SVG, ch3: ch3SVG, ch4: ch4SVG };
+    let motionEnabled = true;
+    let rainAudioOn = false;
+    let soundOn = true;
+    let rainVisualOn = true;
+    const LANG_STORAGE_KEY = "scarce_lang_v1";
+    let currentLang = "en";
+    try {
+      const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
+      if (savedLang === "ar" || savedLang === "en") currentLang = savedLang;
+    } catch (e) {}
+
+    const i18n = {
+      en: {
+        brand: "✦ Scarce · Collector’s Edition",
+        langBtn: "EN / AR: EN",
+        coverSub: "November 5 o'clock",
+        backQuote: "“Things that belong nowhere do not ache from the rain.”",
+        readAgain: "Read Again",
+        titleSub: "November 5 o'clock",
+        dedication: "“For the quiet souls found beneath the rain.”",
+        finSub: "November 5 o'clock",
+        rainOff: "Rain Audio: Off",
+        rainOn: "Rain Audio: On",
+        testPing: "Test Ping",
+        uploadSong: "Upload Song",
+        play: "Play",
+        pause: "Pause",
+        noSong: "No song",
+        swapArt: "Swap Art",
+        motionOn: "Motion: On",
+        motionOff: "Motion: Off",
+        rainVisOn: "Rain: On",
+        rainVisOff: "Rain: Off",
+        soundOn: "Sound: On",
+        soundOff: "Sound: Off",
+        prev: "← Previous",
+        next: "Next →",
+        restart: "Restart",
+        hint: "Drag or swipe pages to turn · Click “Rain Audio: Off” or “Test Ping” if you don’t hear the rain",
+        unlockHint: "Audio is paused by browser autoplay rules. Tap once to unlock gentle November rain.",
+        unlockBtn: "Enable Rain Audio",
+        desktopLabels: ["Cover", "Page 1 · Title", "Chapter I · Pages 2–3", "Chapter II · Pages 4–5", "Chapter III · Pages 6–7", "Chapter IV · Pages 8–9", "Page 10 · Fin."],
+        badges: { ch1: "5 PM Rain · Purr", ch2: "Mist & Ripples", ch3: "Guitar Motes", ch4: "Lantern Breeze" },
+        chapters: {
+          ch1: { label: "Chapter I", title: "The Quiet Routine", header: "Chapter I — The Quiet Routine" },
+          ch2: { label: "Chapter II", title: "Into the Mist", header: "Chapter II — Into the Mist" },
+          ch3: { label: "Chapter III", title: "The Nameless Melody", header: "Chapter III — The Nameless Melody" },
+          ch4: { label: "Chapter IV", title: "Scarce", header: "Chapter IV — Scarce" }
+        },
+        pages: [
+          `<p class="drop-cap">The man standing beneath the rain had no name to call his own.</p><p>On that chilly, melancholic November evening, just as the clock struck five, the city sky was wrapped in a soft, heavy grey, and a tender drizzle washed over the quiet streets. As for Evangeline, she appeared ordinary in the rhythm of her days—an interior architect living in a serene apartment filled with straight lines and predictable routines. Yet beneath that quiet exterior, she carried a rare magic and a soul like a window left ajar to the hidden beauty of the world. Her only companion in that stillness was a small, snowy-white, mischievous cat named "Shqawa"—a little creature whose very name meant mischief, endlessly leaping over furniture, chasing slivers of sunlight, and filling every corner of the house with endearing chaos.</p>`,
+          `<p class="drop-cap">That evening, Evangeline opened her door for a fleeting second to pick something up from the threshold, and Shqawa bolted out like a tiny snowball, vanishing into the damp street in pursuit of a grand adventure.</p><p>Evangeline’s heart skipped a beat as she hurried out into the rain after him, calling his name softly in vain while the white cat darted effortlessly through the falling mist. She followed him until he slipped into a quiet, shaded alleyway—and there, Shqawa suddenly came to a halt.</p>`,
+          `<p class="drop-cap">He was no longer running. Instead, he was curled up with absolute trust against the feet of a stranger standing under an old wooden awning, cradling a weathered guitar against his chest.</p><p>The stranger was gently stroking the white cat’s ears with tender, unhurried fingers, while Shqawa purred in pure contentment, as if he had stumbled upon a second home. Breathless from the chase and the chill, Evangeline approached them and spoke in a soft, trembling voice: <span class="dialogue">— "I think... my mischievous little cat has interrupted your peace."</span></p><p>The man turned toward her slowly. As the space between them faded, her eyes met his. Looking at the instrument in his arms, she asked with gentle concern: <span class="dialogue">— "Aren't you afraid the rain will soak your guitar and ruin it?"</span></p><p>A faint, wistful smile touched his lips. He gave a quiet shrug, looking down at the damp strings with eyes brimming with silent sorrow, and whispered: <span class="dialogue">— "Things that belong nowhere do not ache from the rain. I have no name, and nothing in this world is mine save these melodies."</span></p>`,
+          `<p class="drop-cap">Evangeline watched him in hushed wonder, taking in the quiet ache etched into his gentle features. He looked like a stray piece from another world, adrift and unaware of where he was meant to fit. No lighthearted laugh escaped her; instead, a sudden, tender warmth mingled with sorrow washed over her heart. She bent down, gathered her white cat into her arms as he brushed against the stranger's legs, and murmured softly under her breath: <span class="dialogue">"How rare and precious a soul in this vast world... like a lost fragment from somewhere far away."</span></p><p>In that fragile heartbeat, his eternal name took root in her soul. In the quiet sanctuary of her thoughts, she named him <span class="dialogue">"Scarce."</span></p><p>They held one last, lingering gaze—unspoken, unpromised, asking for neither names nor places. Holding Shqawa close to her chest, she stepped back into the drizzle and walked slowly away, while he lingered beneath the shelter of the awning, watching her silhouette dissolve into the mist of the alley.</p>`
+        ]
+      },
+      ar: {
+        brand: "✦ نادر · إصدار هواة الاقتناء",
+        langBtn: "EN / AR: AR",
+        coverSub: "الخامسة من نوفمبر",
+        backQuote: "«الأشياء التي لا تنتمي إلى مكان لا تتألم من المطر.»",
+        readAgain: "اقرأ مجددًا",
+        titleSub: "الخامسة من نوفمبر",
+        dedication: "«إلى الأرواح الهادئة التي تجد نفسها تحت المطر.»",
+        finSub: "الخامسة من نوفمبر",
+        rainOff: "صوت المطر: متوقف",
+        rainOn: "صوت المطر: يعمل",
+        testPing: "اختبار قطرة",
+        uploadSong: "رفع مقطوعة",
+        play: "تشغيل",
+        pause: "إيقاف",
+        noSong: "لا توجد مقطوعة",
+        swapArt: "تبديل اللوحات",
+        motionOn: "الحركة: مفعّلة",
+        motionOff: "الحركة: متوقفة",
+        rainVisOn: "المطر: ظاهر",
+        rainVisOff: "المطر: مخفي",
+        soundOn: "الصوت: مفعل",
+        soundOff: "الصوت: متوقف",
+        prev: "السابق →",
+        next: "← التالي",
+        restart: "البداية",
+        hint: "اسحب الصفحات أو اضغط على الزوايا للتقليب · فعّل «صوت المطر» أو «اختبار قطرة» لسماع الأجواء",
+        unlockHint: "الصوت متوقف مؤقتًا بقواعد المتصفح. اضغط مرة واحدة لتشغيل مطر نوفمبر الهادئ.",
+        unlockBtn: "تفعيل صوت المطر",
+        desktopLabels: ["الغلاف", "صفحة ١ · العنوان", "الفصل الأول · ٢–٣", "الفصل الثاني · ٤–٥", "الفصل الثالث · ٦–٧", "الفصل الرابع · ٨–٩", "صفحة ١٠ · النهاية"],
+        badges: { ch1: "مطر الخامسة · خرخرة", ch2: "ضباب وتموّجات", ch3: "أطياف الجيتار", ch4: "نسمة الفانوس" },
+        chapters: {
+          ch1: { label: "الفصل الأول", title: "الروتين الهادئ", header: "الفصل الأول — الروتين الهادئ" },
+          ch2: { label: "الفصل الثاني", title: "في قلب الضباب", header: "الفصل الثاني — في قلب الضباب" },
+          ch3: { label: "الفصل الثالث", title: "اللحن بلا اسم", header: "الفصل الثالث — اللحن بلا اسم" },
+          ch4: { label: "الفصل الرابع", title: "نادر", header: "الفصل الرابع — نادر" }
+        },
+        pages: [
+          `<p class="drop-cap">الرجل الذي كان يقف تحت المطر لم يكن له اسم ينادي به نفسه.</p><p>في ذلك المساء البارد الشفيف من شهر نوفمبر، وما إن دقت الساعة الخامسة حتى التفت سماء المدينة برمادي ثقيل ناعم، وانسكب رذاذ حنون يغسل الأزقة الساكنة. أما إيفانجلين، فكانت تبدو عادية في إيقاع أيامها؛ مهندسة ديكور داخلي تعيش في شقة وادعة تحكمها الخطوط المستقيمة والروتين المتوقع. غير أنها كانت تخفي وراء ذلك الهدوء سحرًا نادرًا وروحًا كنافذة مواربة على جمال العالم الخفي. ولم يكن لها في تلك السكينة سوى رفيق واحد: قط أبيض ناصع مشاغب يُدعى «شقاوة»، كائن صغير يفيض اسمه بالعبث، يثب فوق الأثاث بلا كلل، ويطارد شظايا الضوء، ويملأ كل ركن بفوضى محببة.</p>`,
+          `<p class="drop-cap">في ذلك المساء، فتحت إيفانجلين بابها لثانية عابرة لتلتقط شيئًا من العتبة، فانطلق «شقاوة» ككرة ثلج صغيرة واختفى في الشارع المبلل باحثًا عن مغامرة كبرى.</p><p>خفق قلب إيفانجلين وهي تهرع خلفه إلى المطر، تناديه بصوت خافت لا يجد صدى بينما ينساب القط الأبيض برشاقة بين خيوط الضباب. تبعته حتى انسلّ إلى زقاق ظليل هادئ، وهناك توقف «شقاوة» فجأة.</p>`,
+          `<p class="drop-cap">لم يعد يركض؛ بل كان ملتفًا بثقة مطلقة عند قدمي غريب يقف تحت مظلة خشبية قديمة، يحتضن جيتارًا متآكلًا إلى صدره.</p><p>كان الغريب يمرّر أصابعه الحانية المتأنية على أذني القط الأبيض، بينما يخرخ «شقاوة» في رضا خالص كأنه عثر على بيت ثانٍ. لاهثةً من الركض والبرد، اقتربت إيفانجلين وهمست بصوت مرتجف: <span class="dialogue">— «أظن... أن قطي المشاغب قد أفسد عليك سكينتك.»</span></p><p>التفت الرجل نحوها ببطء. ومع تلاشي المسافة بينهما، التقت عيناها بعينيه. ثم نظرت إلى الآلة بين ذراعيه وسألت بقلق لطيف: <span class="dialogue">— «ألا تخشى أن يبلّل المطر جيتارك فيفسده؟»</span></p><p>ارتسمت على شفتيه ابتسامة شجية خافتة، وهزّ كتفيه في صمت وهو يحدّق في الأوتار المبللة بعينين يفيض منهما حزن دفين، ثم همس: <span class="dialogue">— «الأشياء التي لا تنتمي إلى مكان لا تتألم من المطر. لا اسم لي، ولا شيء في هذا العالم يخصني سوى هذه الألحان.»</span></p>`,
+          `<p class="drop-cap">راقبته إيفانجلين في ذهول صامت، تتأمل الشجن الهادئ المحفور في ملامحه الوديعة؛ بدا كقطعة شاردة من عالم آخر، هائمًا لا يدري أين كان يُفترض أن يستقر. لم تفلت منها ضحكة عابرة، بل غمر قلبها دفء رقيق ممزوج بالأسى. انحنت لتضم قطها الأبيض إلى صدرها وهو يحتك بساقي الغريب، وتمتمت في سرّها: <span class="dialogue">«ما أندرها وأثمنها من روح في هذا العالم الفسيح... كشظية مفقودة من مكان بعيد.»</span></p><p>في تلك النبضة الهشة، تجذّر اسمه الأبدي في وجدانها؛ ففي محراب أفكارها سمّته <span class="dialogue">«نادر»</span>.</p><p>تبادلا نظرة أخيرة ممتدة—بلا كلام ولا وعود، لا تطلب أسماءً ولا أماكن. ثم ضمّت «شقاوة» إلى صدرها، وعادت أدراجها إلى الرذاذ تمشي ببطء، بينما بقي هو تحت ظل المظلة يرقب طيفها وهو يذوب في ضباب الزقاق.</p>`
+        ]
+      }
+    };
+
+    const t = () => i18n[currentLang] || i18n.en;
+
+    function wrapLivingArtwork(key, innerMarkup, badgeLabel) {
+      const label = (t().badges && t().badges[key]) || badgeLabel;
+      return `<div class="living-art-stage" data-living-scene="${key}"><div class="living-art-base">${innerMarkup}</div><canvas class="living-art-canvas" data-living-canvas="${key}"></canvas><span class="living-art-badge">${label}</span></div>`;
+    }
+
+    function getChapterArtHTML(key) {
+      const badges = t().badges || { ch1: "5 PM Rain · Purr", ch2: "Mist & Ripples", ch3: "Guitar Motes", ch4: "Lantern Breeze" };
+      try {
+        const saved = localStorage.getItem(`scarce_art_${key}`);
+        if (saved) return wrapLivingArtwork(key, `<img src="${saved}" alt="Chapter illustration" />`, badges[key] || "Living Art");
+      } catch (e) {}
+      return wrapLivingArtwork(key, defaultArt[key], badges[key] || "Living Art");
+    }
+
+    function refreshArtworkSlots() {
+      document.querySelectorAll("[data-art-slot]").forEach(slot => {
+        const key = slot.getAttribute("data-art-slot");
+        if (key) slot.innerHTML = getChapterArtHTML(key);
+      });
+      syncLivingCanvases();
+    }
+
+    function buildFrontCoverHTML() {
+      const loc = t();
+      return `
+        <div class="cover-frame">
+          <span class="brass-corner brass-tl"></span><span class="brass-corner brass-tr"></span><span class="brass-corner brass-bl"></span><span class="brass-corner brass-br"></span>
+          <div class="embossed-sub text-[0.65rem] tracking-[0.28em]">Collector’s Edition</div>
+          <div class="flex flex-col items-center text-center gap-4">
+            <div class="cover-emblem-wrap">${coverEmblemSVG}</div>
+            <div><h1 class="embossed-title text-4xl sm:text-5xl font-bold mb-2">SCARCE</h1><p class="embossed-sub text-xs tracking-[0.22em]">${loc.coverSub}</p></div>
+          </div>
+          <div class="flex items-center gap-2 opacity-80"><span class="w-10 h-[1px] bg-[#C9A96E]"></span><span class="text-[#F5E6BE] text-xs">✦</span><span class="w-10 h-[1px] bg-[#C9A96E]"></span></div>
+        </div>
+      `;
+    }
+
+    function buildBackCoverHTML() {
+      const loc = t();
+      return `
+        <div class="cover-frame justify-center gap-6 text-center">
+          <span class="brass-corner brass-tl"></span><span class="brass-corner brass-tr"></span><span class="brass-corner brass-bl"></span><span class="brass-corner brass-br"></span>
+          <p class="embossed-sub text-lg tracking-[0.22em]">— The End —</p>
+          <p class="text-sm italic text-[#F5E6BE]/85 max-w-[245px] leading-relaxed">${loc.backQuote}</p>
+          <button type="button" onclick="event.stopPropagation(); restartBook();" class="ctrl-btn !bg-transparent !border-[#C9A96E] !text-[#F5E6BE]">${loc.readAgain}</button>
+        </div>
+      `;
+    }
+
+    const endpaperHTML = `<div class="h-full w-full flex flex-col items-center justify-center text-center"><div class="border border-[#C9A96E]/40 px-6 py-4 rounded-sm"><p class="text-[0.68rem] tracking-[0.26em] uppercase" style="font-family:'Cormorant Garamond',serif;">Ex Libris</p><p class="text-sm italic mt-1" style="font-family:'Cormorant Garamond',serif;">Rain &amp; Melodies</p></div></div>`;
+
+    function buildInteriorPages() {
+      const loc = t();
+      const ch = loc.chapters;
+      const pText = loc.pages;
+      return [
+        { num: currentLang === "ar" ? "١" : "1", header: "", content: `<div class="h-full flex flex-col items-center justify-center text-center px-4"><h2 class="text-4xl font-bold tracking-[0.16em] uppercase text-[#4A3328] mb-2" style="font-family:'Playfair Display', serif;">SCARCE</h2><p class="text-xs tracking-[0.24em] uppercase text-[#8F6D36] mb-5">${loc.titleSub}</p><div class="text-[#8F6D36] my-2">❦</div><p class="italic text-[#5C493E] text-lg leading-relaxed max-w-[260px] mt-4">${loc.dedication}</p></div>` },
+        { num: currentLang === "ar" ? "٢" : "2", header: "", content: `<div class="h-full flex flex-col items-center justify-center text-center"><div class="chapter-label">${ch.ch1.label}</div><h3 class="chapter-title">${ch.ch1.title}</h3><div class="illustration-frame" data-art-slot="ch1">${getChapterArtHTML("ch1")}</div></div>` },
+        { num: currentLang === "ar" ? "٣" : "3", header: ch.ch1.header, content: `<div class="story-body">${pText[0]}</div>` },
+        { num: currentLang === "ar" ? "٤" : "4", header: "", content: `<div class="h-full flex flex-col items-center justify-center text-center"><div class="chapter-label">${ch.ch2.label}</div><h3 class="chapter-title">${ch.ch2.title}</h3><div class="illustration-frame" data-art-slot="ch2">${getChapterArtHTML("ch2")}</div></div>` },
+        { num: currentLang === "ar" ? "٥" : "5", header: ch.ch2.header, content: `<div class="story-body">${pText[1]}</div>` },
+        { num: currentLang === "ar" ? "٦" : "6", header: "", content: `<div class="h-full flex flex-col items-center justify-center text-center"><div class="chapter-label">${ch.ch3.label}</div><h3 class="chapter-title">${ch.ch3.title}</h3><div class="illustration-frame" data-art-slot="ch3">${getChapterArtHTML("ch3")}</div></div>` },
+        { num: currentLang === "ar" ? "٧" : "7", header: ch.ch3.header, content: `<div class="story-body">${pText[2]}</div>` },
+        { num: currentLang === "ar" ? "٨" : "8", header: "", content: `<div class="h-full flex flex-col items-center justify-center text-center"><div class="chapter-label">${ch.ch4.label}</div><h3 class="chapter-title">${ch.ch4.title}</h3><div class="illustration-frame" data-art-slot="ch4">${getChapterArtHTML("ch4")}</div></div>` },
+        { num: currentLang === "ar" ? "٩" : "9", header: ch.ch4.header, content: `<div class="story-body">${pText[3]}</div>` },
+        { num: currentLang === "ar" ? "١٠" : "10", header: "", content: `<div class="h-full flex flex-col items-center justify-center text-center gap-4 px-4"><p class="text-4xl italic text-[#4A3328]" style="font-family:'Playfair Display', serif;">Fin.</p>${closingMotifSVG}<p class="text-xs tracking-[0.2em] uppercase text-[#5C493E]">${loc.finSub}</p></div>` }
+      ];
+    }
+
+    function applyLanguageUI() {
+      const loc = t();
+      document.body.classList.toggle("lang-ar", currentLang === "ar");
+      document.querySelector(".brand-label").textContent = loc.brand;
+      document.getElementById("langLabel").textContent = loc.langBtn;
+      rainAudioLabel.textContent = rainAudioOn ? loc.rainOn : loc.rainOff;
+      testRainBtn.textContent = loc.testPing;
+      document.getElementById("uploadSongLabel").textContent = loc.uploadSong;
+      if (!bgAudio.src) musicTrackName.textContent = loc.noSong;
+      musicPlayBtn.textContent = bgAudio.paused ? loc.play : loc.pause;
+      document.getElementById("openArtModalBtn").textContent = loc.swapArt;
+      motionLabel.textContent = motionEnabled ? loc.motionOn : loc.motionOff;
+      rainVisualLabel.textContent = rainVisualOn ? loc.rainVisOn : loc.rainVisOff;
+      soundLabel.textContent = soundOn ? loc.soundOn : loc.soundOff;
+      prevBtn.textContent = loc.prev;
+      nextBtn.textContent = loc.next;
+      restartBtn.textContent = loc.restart;
+      document.querySelector(".hint-text").textContent = loc.hint;
+      audioUnlockHint.querySelector("span").textContent = loc.unlockHint;
+      unlockAudioBtn.textContent = loc.unlockBtn;
+    }
+
+    document.getElementById("toggleLangBtn").addEventListener("click", () => {
+      currentLang = currentLang === "en" ? "ar" : "en";
+      try { localStorage.setItem(LANG_STORAGE_KEY, currentLang); } catch (e) {}
+      applyLanguageUI();
+      buildDesktopBook();
+      renderMobileBook();
+      syncLivingCanvases();
+    });
+
+    function renderPaperInner(p) {
+      return `<div>${p.header ? `<div class="page-header">${p.header}</div>` : ""}</div><div class="flex-1 flex flex-col justify-center">${p.content}</div><div class="page-footer">— ${p.num} —</div>`;
+    }
+
+    /* ==========================================================================
+       3. 3D FLIPBOOK & MOBILE READER
+       ========================================================================== */
+    const desktopBook = document.getElementById("desktopBook");
+    const mobileBook = document.getElementById("mobileBook");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const pageIndicator = document.getElementById("pageIndicator");
+    const progressFill = document.getElementById("progressFill");
+
+    let sheetEls = [];
+    let totalSheets = 6;
+    let currentSheet = 0;
+    let mobileIndex = 0;
+    let activeTurnRaf = null;
+    const isMobile = () => window.innerWidth <= 900;
+    const peelLeftBtn = document.getElementById("peelLeftBtn");
+    const peelRightBtn = document.getElementById("peelRightBtn");
+
+    function applySheetCurl(sheet, progress, curlBias = 0) {
+      const clamped = Math.max(0, Math.min(1, progress));
+      const arc = Math.sin(clamped * Math.PI);
+      const angle = -clamped * 180;
+      const liftZ = arc * 56;
+      const bendY = arc * (3.2 + curlBias * 2.4);
+      const skewX = arc * (curlBias * 4.5);
+
+      sheet.style.transform =
+        `rotateY(${angle.toFixed(2)}deg) translateZ(${liftZ.toFixed(1)}px) rotateX(${bendY.toFixed(2)}deg) skewY(${skewX.toFixed(2)}deg)`;
+      sheet.style.setProperty("--turn-shadow", (arc * 0.88).toFixed(3));
+      sheet.style.setProperty("--turn-sheen", (arc * 0.94).toFixed(3));
+      sheet.style.setProperty("--sheen-pos", `${((1 - clamped) * 100).toFixed(1)}% 0%`);
+      sheet.style.setProperty("--crease-x", `${(18 + clamped * 64).toFixed(1)}%`);
+    }
+
+    function clearSheetCurl(sheet) {
+      sheet.style.transform = "";
+      sheet.style.removeProperty("--turn-shadow");
+      sheet.style.removeProperty("--turn-sheen");
+      sheet.style.removeProperty("--sheen-pos");
+      sheet.style.removeProperty("--crease-x");
+    }
+
+    function animateSheetTurn(sheetIdx, fromProgress, toProgress, initialVelocity = 0, onComplete) {
+      const sheet = sheetEls[sheetIdx];
+      if (!sheet) { if (onComplete) onComplete(); return; }
+      if (activeTurnRaf) cancelAnimationFrame(activeTurnRaf);
+
+      sheet.classList.remove("dragging");
+      sheet.classList.add("animating");
+      sheet.style.zIndex = totalSheets + 18;
+
+      let pos = fromProgress;
+      let vel = initialVelocity * 0.04;
+      const stiffness = 195;
+      const damping = 21;
+      let handedOff = false;
+      let lastTime = performance.now();
+
+      function step(now) {
+        const dt = Math.min(0.032, (now - lastTime) / 1000);
+        lastTime = now;
+
+        const force = (toProgress - pos) * stiffness - vel * damping;
+        vel += force * dt;
+        pos += vel * dt;
+
+        if (!handedOff && Math.abs(pos - 0.5) <= 0.09) {
+          handedOff = true;
+          if (toProgress > fromProgress) {
+            sheet.classList.add("flipped");
+            sheet.style.zIndex = sheetIdx + 2;
+          } else {
+            sheet.classList.remove("flipped");
+            sheet.style.zIndex = totalSheets - sheetIdx + 2;
+          }
+        }
+
+        const curlBias = Math.max(-1, Math.min(1, vel * 0.14));
+        applySheetCurl(sheet, pos, curlBias);
+
+        if (Math.abs(toProgress - pos) < 0.004 && Math.abs(vel) < 0.03) {
+          sheet.classList.remove("animating");
+          clearSheetCurl(sheet);
+          activeTurnRaf = null;
+          if (onComplete) onComplete();
+          return;
+        }
+        activeTurnRaf = requestAnimationFrame(step);
+      }
+
+      activeTurnRaf = requestAnimationFrame(step);
+    }
+
+    function updateStackThickness() {
+      const leftPx = Math.round((currentSheet / totalSheets) * 14);
+      const rightPx = Math.round(((totalSheets - currentSheet) / totalSheets) * 14);
+      desktopBook.style.setProperty("--stack-left", `${leftPx}px`);
+      desktopBook.style.setProperty("--stack-right", `${rightPx}px`);
+    }
+
+    function buildDesktopBook() {
+      desktopBook.querySelectorAll(".sheet").forEach(el => el.remove());
+      sheetEls = [];
+      const interiorPages = buildInteriorPages();
+      const sheetsConfig = [
+        { frontType: "cover", front: buildFrontCoverHTML(), backType: "endpaper", back: endpaperHTML },
+        { frontType: "paper", front: interiorPages[0], backType: "paper", back: interiorPages[1] },
+        { frontType: "paper", front: interiorPages[2], backType: "paper", back: interiorPages[3] },
+        { frontType: "paper", front: interiorPages[4], backType: "paper", back: interiorPages[5] },
+        { frontType: "paper", front: interiorPages[6], backType: "paper", back: interiorPages[7] },
+        { frontType: "paper", front: interiorPages[8], backType: "paper", back: interiorPages[9] }
+      ];
+      totalSheets = sheetsConfig.length;
+
+      sheetsConfig.forEach((cfg, idx) => {
+        const sheet = document.createElement("div");
+        sheet.className = "sheet";
+        sheet.style.zIndex = totalSheets - idx;
+
+        const front = document.createElement("div");
+        front.className = cfg.frontType === "cover" ? "face leather-cover" : "face face-front";
+        front.innerHTML = (cfg.frontType === "cover" ? cfg.front : renderPaperInner(cfg.front)) + `<div class="turn-shadow"></div><div class="turn-sheen"></div>`;
+
+        const back = document.createElement("div");
+        back.className = cfg.backType === "endpaper" ? "face endpaper-left" : "face face-back";
+        back.innerHTML = (cfg.backType === "endpaper" ? cfg.back : renderPaperInner(cfg.back)) + `<div class="turn-shadow"></div><div class="turn-sheen"></div>`;
+
+        sheet.appendChild(front);
+        sheet.appendChild(back);
+        desktopBook.appendChild(sheet);
+        sheetEls.push(sheet);
+
+        let isDragging = false, startX = 0, lastX = 0, lastTime = 0, velocity = 0, progress = 0, activeFlipDir = null;
+        sheet.addEventListener("pointerdown", (e) => {
+          if (e.target.closest("button")) return;
+          if (activeTurnRaf) { cancelAnimationFrame(activeTurnRaf); activeTurnRaf = null; }
+          const isFlipped = sheet.classList.contains("flipped");
+          if (!isFlipped && idx !== currentSheet) return;
+          if (isFlipped && idx !== currentSheet - 1) return;
+          isDragging = true;
+          startX = lastX = e.clientX;
+          lastTime = performance.now();
+          velocity = 0;
+          progress = isFlipped ? 1 : 0;
+          activeFlipDir = isFlipped ? "prev" : "next";
+          sheet.classList.remove("animating", "turning-pulse");
+          sheet.classList.add("dragging");
+          sheet.style.zIndex = totalSheets + 18;
+          try { sheet.setPointerCapture(e.pointerId); } catch (err) {}
+        });
+        sheet.addEventListener("pointermove", (e) => {
+          if (!isDragging) return;
+          const now = performance.now();
+          const dt = Math.max(8, now - lastTime);
+          const dxFromStart = e.clientX - startX;
+          velocity = (e.clientX - lastX) / dt;
+          lastX = e.clientX;
+          lastTime = now;
+
+          const w = sheet.getBoundingClientRect().width || 420;
+          progress = activeFlipDir === "next"
+            ? Math.max(0, Math.min(1, -dxFromStart / w))
+            : Math.max(0, Math.min(1, 1 - dxFromStart / w));
+
+          if (progress > 0.52) sheet.classList.add("flipped");
+          else sheet.classList.remove("flipped");
+
+          const curlBias = Math.max(-1, Math.min(1, -velocity * 0.65));
+          applySheetCurl(sheet, progress, curlBias);
+        });
+        const endDrag = () => {
+          if (!isDragging) return;
+          isDragging = false;
+          const w = sheet.getBoundingClientRect().width || 420;
+          const dist = Math.abs(lastX - startX);
+          const flickNext = activeFlipDir === "next" && (progress > 0.34 || velocity < -0.55 || dist < 10);
+          const flickPrev = activeFlipDir === "prev" && (progress < 0.66 || velocity > 0.55 || dist < 10);
+
+          if (activeFlipDir === "next" && flickNext && currentSheet < totalSheets) {
+            currentSheet++;
+            playPageTurnSound();
+            burstPageParticles();
+            animateSheetTurn(idx, progress, 1, -velocity * 14, updateDesktopUI);
+          } else if (activeFlipDir === "prev" && flickPrev && currentSheet > 0) {
+            currentSheet--;
+            playPageTurnSound();
+            burstPageParticles();
+            animateSheetTurn(idx, progress, 0, velocity * 14, updateDesktopUI);
+          } else {
+            const target = activeFlipDir === "next" ? 0 : 1;
+            animateSheetTurn(idx, progress, target, 0, updateDesktopUI);
+          }
+        };
+        sheet.addEventListener("pointerup", endDrag);
+        sheet.addEventListener("pointercancel", endDrag);
+      });
+      updateDesktopUI();
+    }
+
+    function updateDesktopUI() {
+      desktopBook.classList.toggle("is-cover", currentSheet === 0);
+      desktopBook.classList.toggle("is-back", currentSheet === totalSheets);
+      updateStackThickness();
+      sheetEls.forEach((sheet, idx) => {
+        if (!sheet.classList.contains("animating") && !sheet.classList.contains("dragging")) {
+          clearSheetCurl(sheet);
+          if (idx < currentSheet) { sheet.classList.add("flipped"); sheet.style.zIndex = idx + 1; }
+          else { sheet.classList.remove("flipped"); sheet.style.zIndex = totalSheets - idx; }
+        }
+      });
+      const labels = t().desktopLabels;
+      pageIndicator.textContent = labels[currentSheet] || `Sheet ${currentSheet}`;
+      progressFill.style.width = `${(currentSheet / totalSheets) * 100}%`;
+      prevBtn.disabled = currentSheet === 0;
+      nextBtn.disabled = currentSheet === totalSheets;
+      peelLeftBtn.disabled = currentSheet === 0;
+      peelRightBtn.disabled = currentSheet === totalSheets;
+      restartBtn.classList.toggle("hidden", currentSheet !== totalSheets);
+    }
+
+    function getMobilePages() {
+      const interior = buildInteriorPages();
+      const coverLabel = currentLang === "ar" ? "الغلاف" : "Cover";
+      const backLabel = currentLang === "ar" ? "النهاية" : "The End";
+      const pagePrefix = currentLang === "ar" ? "صفحة " : "Page ";
+      return [{ type: "cover", html: buildFrontCoverHTML(), label: coverLabel }, ...interior.map(p => ({ type: "paper", obj: p, label: `${pagePrefix}${p.num}` })), { type: "back", html: buildBackCoverHTML(), label: backLabel }];
+    }
+
+    function buildMobileCard(item) {
+      const el = document.createElement("div");
+      el.className = "mobile-page";
+      if (item.type === "cover") { el.classList.add("leather-cover"); el.innerHTML = item.html; }
+      else if (item.type === "back") { el.classList.add("leather-cover-back"); el.innerHTML = item.html; }
+      else { el.classList.add("paper"); el.innerHTML = renderPaperInner(item.obj); }
+      return el;
+    }
+
+    function renderMobileBook() {
+      const mobilePages = getMobilePages();
+      mobileBook.innerHTML = "";
+      const item = mobilePages[mobileIndex];
+      const nextItem = mobilePages[mobileIndex + 1];
+      if (nextItem) { const under = buildMobileCard(nextItem); under.style.zIndex = 1; mobileBook.appendChild(under); }
+      const active = buildMobileCard(item); active.style.zIndex = 2; mobileBook.appendChild(active);
+      let dragging = false, startX = 0, lastX = 0, lastTime = 0, velocity = 0, dx = 0;
+      active.addEventListener("pointerdown", (e) => {
+        if (e.target.closest("button")) return;
+        dragging = true; startX = lastX = e.clientX; lastTime = performance.now(); velocity = 0; dx = 0;
+        active.classList.add("dragging");
+        try { active.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+      active.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const now = performance.now();
+        const dt = Math.max(8, now - lastTime);
+        velocity = (e.clientX - lastX) / dt;
+        lastX = e.clientX; lastTime = now;
+        dx = e.clientX - startX;
+        const w = mobileBook.getBoundingClientRect().width || 360;
+        const ratio = Math.max(-1, Math.min(1, dx / w));
+        const curlAmt = Math.min(1, Math.abs(ratio) * 1.45);
+        active.style.setProperty("--m-curl", (curlAmt * 0.75).toFixed(3));
+        if (dx < 0 && mobileIndex < mobilePages.length - 1) {
+          active.style.transform = `translateX(${dx * 0.34}px) rotateY(${ratio * 68}deg) translateZ(${curlAmt * 32}px)`;
+        } else if (dx > 0 && mobileIndex > 0) {
+          active.style.transform = `translateX(${dx * 0.46}px) rotateY(${ratio * 28}deg) translateZ(${curlAmt * 16}px)`;
+        }
+      });
+      const finish = () => {
+        if (!dragging) return;
+        dragging = false; active.classList.remove("dragging");
+        const w = mobileBook.getBoundingClientRect().width || 360;
+        if ((dx < -w * 0.2 || velocity < -0.5) && mobileIndex < mobilePages.length - 1) nextPage();
+        else if ((dx > w * 0.2 || velocity > 0.5) && mobileIndex > 0) prevPage();
+        else { active.style.transform = ""; active.style.removeProperty("--m-curl"); }
+      };
+      active.addEventListener("pointerup", finish);
+      active.addEventListener("pointercancel", finish);
+      pageIndicator.textContent = item.label;
+      progressFill.style.width = `${(mobileIndex / (mobilePages.length - 1)) * 100}%`;
+      prevBtn.disabled = mobileIndex === 0;
+      nextBtn.disabled = mobileIndex === mobilePages.length - 1;
+      restartBtn.classList.toggle("hidden", mobileIndex !== mobilePages.length - 1);
+    }
+
+    function triggerTurnEffects(sheetIdx) {
+      playPageTurnSound();
+      burstPageParticles();
+      if (!isMobile() && sheetEls[sheetIdx]) {
+        const s = sheetEls[sheetIdx];
+        s.classList.remove("turning-pulse");
+        void s.offsetWidth;
+        s.classList.add("turning-pulse");
+      }
+    }
+
+    function nextPage() {
+      if (isMobile()) {
+        if (mobileIndex < 11) {
+          const activeCard = mobileBook.querySelector(".mobile-page:last-child");
+          playPageTurnSound();
+          burstPageParticles();
+          if (activeCard) {
+            activeCard.classList.add("animating");
+            activeCard.style.setProperty("--m-curl", "0.72");
+            activeCard.style.transform = "translateX(-48%) rotateY(-78deg) translateZ(34px)";
+            activeCard.style.opacity = "0";
+            setTimeout(() => { mobileIndex++; renderMobileBook(); }, 250);
+          } else { mobileIndex++; renderMobileBook(); }
+        }
+      } else if (currentSheet < totalSheets) {
+        const tIdx = currentSheet;
+        currentSheet++;
+        triggerTurnEffects(tIdx);
+        animateSheetTurn(tIdx, 0, 1, 7.5, updateDesktopUI);
+      }
+    }
+    function prevPage() {
+      if (isMobile()) {
+        if (mobileIndex > 0) {
+          playPageTurnSound();
+          burstPageParticles();
+          mobileIndex--;
+          renderMobileBook();
+        }
+      } else if (currentSheet > 0) {
+        const tIdx = currentSheet - 1;
+        currentSheet--;
+        triggerTurnEffects(tIdx);
+        animateSheetTurn(tIdx, 1, 0, -7.5, updateDesktopUI);
+      }
+    }
+    function restartBook() {
+      triggerTurnEffects(0);
+      if (isMobile()) { mobileIndex = 0; renderMobileBook(); }
+      else {
+        const from = currentSheet;
+        currentSheet = 0;
+        if (from > 0) animateSheetTurn(from - 1, 1, 0, -9.5, updateDesktopUI);
+        else updateDesktopUI();
+      }
+    }
+
+    nextBtn.addEventListener("click", nextPage);
+    prevBtn.addEventListener("click", prevPage);
+    peelRightBtn.addEventListener("click", nextPage);
+    peelLeftBtn.addEventListener("click", prevPage);
+    restartBtn.addEventListener("click", restartBook);
+    window.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") nextPage(); if (e.key === "ArrowLeft") prevPage(); });
+
+    /* ==========================================================================
+       4. WEB AUDIO RAIN ENGINE
+       ========================================================================== */
+    let audioCtx = null, rainMasterGain = null, rainNoiseSource = null, rainPlinkTimer = null;
+
+    const rainLed = document.getElementById("rainLed");
+    const toggleRainAudioBtn = document.getElementById("toggleRainAudioBtn");
+    const rainAudioLabel = document.getElementById("rainAudioLabel");
+    const rainVolumeSlider = document.getElementById("rainVolume");
+    const testRainBtn = document.getElementById("testRainBtn");
+    const audioUnlockHint = document.getElementById("audioUnlockHint");
+    const unlockAudioBtn = document.getElementById("unlockAudioBtn");
+    const soundLabel = document.getElementById("soundLabel");
+
+    function updateAudioUnlockHint() {
+      audioUnlockHint.classList.toggle("visible", Boolean(rainAudioOn && audioCtx && audioCtx.state === "suspended"));
+    }
+
+    async function ensureAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new Ctx();
+        rainMasterGain = audioCtx.createGain();
+        rainMasterGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+        rainMasterGain.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === "suspended") {
+        try { await audioCtx.resume(); } catch (e) {}
+      }
+      updateAudioUnlockHint();
+      return audioCtx;
+    }
+
+    function createPinkNoiseBuffer(ctx, seconds = 4) {
+      const length = ctx.sampleRate * seconds;
+      const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (let i = 0; i < length; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + white * 0.0555179;
+        b1 = 0.99332 * b1 + white * 0.0750759;
+        b2 = 0.96900 * b2 + white * 0.1538520;
+        b3 = 0.86650 * b3 + white * 0.3104856;
+        b4 = 0.55000 * b4 + white * 0.5329522;
+        b5 = -0.7616 * b5 - white * 0.0168980;
+        data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.09;
+        b6 = white * 0.115926;
+      }
+      return buffer;
+    }
+
+    function playRaindropPlink(boost = 1) {
+      if (!audioCtx || !rainMasterGain) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      const baseFreq = 1250 + Math.random() * 1950;
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.42, now + 0.045);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.045 * boost, now + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+      osc.connect(g); g.connect(rainMasterGain);
+      osc.start(now); osc.stop(now + 0.1);
+    }
+
+    function startRainPlinks() {
+      if (rainPlinkTimer) clearInterval(rainPlinkTimer);
+      rainPlinkTimer = setInterval(() => {
+        if (!rainAudioOn || !audioCtx || audioCtx.state !== "running") return;
+        const count = Math.random() < 0.35 ? 2 : 1;
+        for (let i = 0; i < count; i++) setTimeout(() => playRaindropPlink(0.85), i * 55);
+      }, 240);
+    }
+
+    async function startRainAudio() {
+      const ctx = await ensureAudioCtx();
+      if (!rainNoiseSource) {
+        rainNoiseSource = ctx.createBufferSource();
+        rainNoiseSource.buffer = createPinkNoiseBuffer(ctx, 4);
+        rainNoiseSource.loop = true;
+        const highpass = ctx.createBiquadFilter();
+        highpass.type = "highpass"; highpass.frequency.setValueAtTime(220, ctx.currentTime);
+        const lowpass = ctx.createBiquadFilter();
+        lowpass.type = "lowpass"; lowpass.frequency.setValueAtTime(2400, ctx.currentTime);
+        rainNoiseSource.connect(highpass); highpass.connect(lowpass); lowpass.connect(rainMasterGain);
+        rainNoiseSource.start();
+      }
+      const vol = Math.max(0.001, parseFloat(rainVolumeSlider.value) * 0.95);
+      rainMasterGain.gain.cancelScheduledValues(ctx.currentTime);
+      rainMasterGain.gain.setTargetAtTime(vol, ctx.currentTime, 0.12);
+      startRainPlinks();
+      rainLed.classList.add("live");
+      updateAudioUnlockHint();
+    }
+
+    function stopRainAudio() {
+      if (rainPlinkTimer) { clearInterval(rainPlinkTimer); rainPlinkTimer = null; }
+      if (rainMasterGain && audioCtx) {
+        rainMasterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+        rainMasterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.12);
+      }
+      rainLed.classList.remove("live");
+      updateAudioUnlockHint();
+    }
+
+    toggleRainAudioBtn.addEventListener("click", async () => {
+      rainAudioOn = !rainAudioOn;
+      rainAudioLabel.textContent = rainAudioOn ? t().rainOn : t().rainOff;
+      toggleRainAudioBtn.classList.toggle("active", rainAudioOn);
+      if (rainAudioOn) await startRainAudio(); else stopRainAudio();
+    });
+
+    testRainBtn.addEventListener("click", async () => {
+      rainAudioOn = true;
+      rainAudioLabel.textContent = t().rainOn;
+      toggleRainAudioBtn.classList.add("active");
+      await startRainAudio();
+      rainLed.classList.add("pulse");
+      setTimeout(() => rainLed.classList.remove("pulse"), 350);
+      playRaindropPlink(2.1);
+      setTimeout(() => playRaindropPlink(1.8), 110);
+      setTimeout(() => playRaindropPlink(2.2), 220);
+    });
+
+    unlockAudioBtn.addEventListener("click", async () => {
+      rainAudioOn = true;
+      rainAudioLabel.textContent = t().rainOn;
+      toggleRainAudioBtn.classList.add("active");
+      await startRainAudio();
+      playRaindropPlink(1.6);
+    });
+
+    rainVolumeSlider.addEventListener("input", (e) => {
+      if (rainAudioOn && rainMasterGain && audioCtx) {
+        rainMasterGain.gain.setTargetAtTime(Math.max(0.001, parseFloat(e.target.value) * 0.95), audioCtx.currentTime, 0.06);
+      }
+    });
+
+    window.addEventListener("pointerdown", async () => {
+      if (rainAudioOn && audioCtx && audioCtx.state === "suspended") await startRainAudio();
+    }, { passive: true });
+
+    async function playPageTurnSound() {
+      if (!soundOn) return;
+      try {
+        const ctx = await ensureAudioCtx();
+        const now = ctx.currentTime, duration = 0.34;
+        const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * duration), ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.sin((i / data.length) * Math.PI) * 0.32;
+        const src = ctx.createBufferSource(); src.buffer = buf;
+        const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.Q.setValueAtTime(1.1, now);
+        bp.frequency.setValueAtTime(1450, now); bp.frequency.exponentialRampToValueAtTime(520, now + duration);
+        const g = ctx.createGain(); g.gain.setValueAtTime(0.95, now);
+        src.connect(bp); bp.connect(g); g.connect(ctx.destination); src.start(now);
+      } catch (e) {}
+    }
+
+    document.getElementById("toggleSoundBtn").addEventListener("click", (e) => {
+      soundOn = !soundOn;
+      e.currentTarget.classList.toggle("active", soundOn);
+      soundLabel.textContent = soundOn ? t().soundOn : t().soundOff;
+    });
+
+    /* ==========================================================================
+       5. BACKGROUND MUSIC, ART MODAL, LIVING MOTION & RAIN VISUALS
+       ========================================================================== */
+    const bgAudio = document.getElementById("bgAudio");
+    const musicFileInput = document.getElementById("musicFileInput");
+    const musicPlayBtn = document.getElementById("musicPlayBtn");
+    const musicVolumeSlider = document.getElementById("musicVolume");
+    const musicTrackName = document.getElementById("musicTrackName");
+    let currentTrackURL = null;
+    let userPausedMusic = false;
+    let musicAvailable = true;
+    bgAudio.volume = parseFloat(musicVolumeSlider ? musicVolumeSlider.value : "0.45");
+
+    // Gracefully handle missing ./05.Bahebak.mp3 before it is uploaded to the repository
+    bgAudio.addEventListener("error", () => {
+      if (!currentTrackURL) {
+        musicAvailable = false;
+        musicPlayBtn.textContent = t().play;
+        musicPlayBtn.disabled = true;
+        musicTrackName.textContent = t().noSong;
+      }
+    });
+
+    function tryPlayBgMusic() {
+      if (!musicAvailable || !bgAudio.src) return;
+      bgAudio.play().then(() => {
+        musicPlayBtn.textContent = t().pause;
+        musicPlayBtn.classList.add("active");
+      }).catch(() => {
+        musicPlayBtn.textContent = t().play;
+        musicPlayBtn.classList.remove("active");
+      });
+    }
+
+    musicFileInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (currentTrackURL) URL.revokeObjectURL(currentTrackURL);
+      currentTrackURL = URL.createObjectURL(file);
+      musicAvailable = true;
+      userPausedMusic = false;
+      bgAudio.src = currentTrackURL;
+      musicTrackName.textContent = file.name.replace(/\.[^/.]+$/, "");
+      musicPlayBtn.disabled = false;
+      tryPlayBgMusic();
+    });
+
+    musicPlayBtn.addEventListener("click", () => {
+      if (!musicAvailable || !bgAudio.src) return;
+      if (bgAudio.paused) {
+        userPausedMusic = false;
+        tryPlayBgMusic();
+      } else {
+        userPausedMusic = true;
+        bgAudio.pause();
+        musicPlayBtn.textContent = t().play;
+        musicPlayBtn.classList.remove("active");
+      }
+    });
+
+    musicVolumeSlider.addEventListener("input", (e) => {
+      bgAudio.volume = Math.max(0, Math.min(1, parseFloat(e.target.value)));
+    });
+
+    // Unlock persistent background music on the user's first tap/click anywhere
+    window.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("#musicPlayBtn") || e.target.closest("#musicFileInput")) return;
+      if (!userPausedMusic && musicAvailable && bgAudio.paused) {
+        tryPlayBgMusic();
+      }
+    }, { once: true, passive: true });
+
+    const artModal = document.getElementById("artModal");
+    document.getElementById("openArtModalBtn").addEventListener("click", () => artModal.classList.add("open"));
+    document.getElementById("closeArtModalBtn").addEventListener("click", () => artModal.classList.remove("open"));
+    document.getElementById("doneArtBtn").addEventListener("click", () => artModal.classList.remove("open"));
+    artModal.addEventListener("click", (e) => { if (e.target === artModal) artModal.classList.remove("open"); });
+
+    document.querySelectorAll(".art-file-input").forEach(input => {
+      input.addEventListener("change", (e) => {
+        const file = e.target.files?.[0], ch = input.getAttribute("data-ch");
+        if (!file || !ch) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try { localStorage.setItem(`scarce_art_${ch}`, reader.result); } catch (err) {}
+          refreshArtworkSlots();
+          if (isMobile()) renderMobileBook();
+        };
+        reader.readAsDataURL(file);
+      });
+    });
+
+    document.getElementById("resetArtBtn").addEventListener("click", () => {
+      ["ch1", "ch2", "ch3", "ch4"].forEach(k => localStorage.removeItem(`scarce_art_${k}`));
+      refreshArtworkSlots();
+      if (isMobile()) renderMobileBook();
+    });
+
+    const toggleMotionBtn = document.getElementById("toggleMotionBtn");
+    const motionLabel = document.getElementById("motionLabel");
+    const livingScenes = new Map();
+
+    function syncLivingCanvases() {
+      livingScenes.clear();
+      document.querySelectorAll("[data-living-scene]").forEach(stage => {
+        const key = stage.getAttribute("data-living-scene");
+        const canvas = stage.querySelector("[data-living-canvas]");
+        const base = stage.querySelector(".living-art-base");
+        if (!canvas || !base) return;
+        const rect = stage.getBoundingClientRect();
+        const w = Math.max(180, Math.floor(rect.width || 320));
+        const h = Math.max(220, Math.floor(rect.height || 380));
+        canvas.width = w; canvas.height = h;
+        const drops = Array.from({ length: 30 }, () => ({ x: Math.random() * w, y: Math.random() * h, len: 8 + Math.random() * 14, speed: 2.2 + Math.random() * 3 }));
+        const motes = Array.from({ length: 16 }, () => ({ x: w * (0.24 + Math.random() * 0.52), y: h * (0.35 + Math.random() * 0.55), r: 1.1 + Math.random() * 2, vy: 0.25 + Math.random() * 0.5, phase: Math.random() * Math.PI * 2 }));
+        livingScenes.set(stage, { key, ctx: canvas.getContext("2d"), base, w, h, drops, motes });
+      });
+    }
+
+    let livingTime = 0;
+    function animateLivingScenes() {
+      livingTime += 0.016;
+      livingScenes.forEach((scene, stage) => {
+        const { key, ctx, base, w, h, drops, motes } = scene;
+        const rect = stage.getBoundingClientRect();
+        if (!motionEnabled || rect.width < 40 || rect.right < 0 || rect.left > window.innerWidth) { base.style.transform = ""; return; }
+        ctx.clearRect(0, 0, w, h);
+        ctx.strokeStyle = "rgba(220, 231, 245, 0.28)";
+        ctx.lineWidth = 1;
+        for (const d of drops) {
+          ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - d.len * 0.14, d.y + d.len); ctx.stroke();
+          d.y += d.speed; d.x -= d.speed * 0.14;
+          if (d.y > h) { d.y = -10; d.x = Math.random() * w; }
+        }
+        if (key === "ch3") {
+          for (const m of motes) {
+            ctx.beginPath(); ctx.arc(m.x + Math.sin(livingTime * 1.4 + m.phase) * 8, m.y, m.r, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(245, 230, 190, 0.55)"; ctx.fill();
+            m.y -= m.vy; if (m.y < h * 0.15) m.y = h * 0.85;
+          }
+        } else if (key === "ch4") {
+          base.style.transform = `translate3d(${Math.sin(livingTime * 0.55) * 4}px, ${Math.cos(livingTime * 0.4) * 2}px, 0) scale(1.025)`;
+        }
+      });
+      requestAnimationFrame(animateLivingScenes);
+    }
+
+    toggleMotionBtn.addEventListener("click", () => {
+      motionEnabled = !motionEnabled;
+      document.body.classList.toggle("motion-paused", !motionEnabled);
+      toggleMotionBtn.classList.toggle("active", motionEnabled);
+      motionLabel.textContent = motionEnabled ? t().motionOn : t().motionOff;
+    });
+
+    const particleCanvas = document.getElementById("particleCanvas");
+    const pCtx = particleCanvas.getContext("2d");
+    let burstParticles = [];
+    function resizeParticles() { particleCanvas.width = window.innerWidth; particleCanvas.height = window.innerHeight; }
+    function burstPageParticles() {
+      const target = isMobile() ? mobileBook : desktopBook;
+      const rect = target.getBoundingClientRect();
+      for (let i = 0; i < 22; i++) {
+        burstParticles.push({
+          x: rect.left + rect.width * 0.5 + (Math.random() - 0.5) * rect.width * 0.3,
+          y: rect.top + rect.height * 0.5 + (Math.random() - 0.5) * rect.height * 0.55,
+          vx: (Math.random() - 0.5) * 2.6, vy: -0.6 - Math.random() * 1.8,
+          r: 1.2 + Math.random() * 2.2, life: 1, decay: 0.015 + Math.random() * 0.015
+        });
+      }
+    }
+    function animateParticles() {
+      pCtx.clearRect(0, 0, particleCanvas.width, particleCanvas.height);
+      for (let i = burstParticles.length - 1; i >= 0; i--) {
+        const p = burstParticles[i];
+        p.x += p.vx; p.y += p.vy; p.vy += 0.025; p.life -= p.decay;
+        if (p.life <= 0) { burstParticles.splice(i, 1); continue; }
+        pCtx.beginPath(); pCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        pCtx.fillStyle = `rgba(245, 224, 172, ${p.life * 0.72})`; pCtx.fill();
+      }
+      requestAnimationFrame(animateParticles);
+    }
+
+    const rainCanvas = document.getElementById("rainCanvas");
+    const rCtx = rainCanvas.getContext("2d");
+    let rainDrops = [];
+    const rainVisualLabel = document.getElementById("rainVisualLabel");
+    function resizeRain() {
+      rainCanvas.width = window.innerWidth; rainCanvas.height = window.innerHeight;
+      const count = Math.min(130, Math.floor((rainCanvas.width * rainCanvas.height) / 9500));
+      rainDrops = Array.from({ length: count }, () => ({ x: Math.random() * rainCanvas.width, y: Math.random() * rainCanvas.height, len: 12 + Math.random() * 18, speed: 4.5 + Math.random() * 5, alpha: 0.08 + Math.random() * 0.2 }));
+    }
+    function animateRain() {
+      rCtx.clearRect(0, 0, rainCanvas.width, rainCanvas.height);
+      if (rainVisualOn) {
+        rCtx.lineCap = "round";
+        for (const d of rainDrops) {
+          rCtx.beginPath(); rCtx.strokeStyle = `rgba(234, 227, 210, ${d.alpha})`; rCtx.lineWidth = 1;
+          rCtx.moveTo(d.x, d.y); rCtx.lineTo(d.x - d.len * 0.14, d.y + d.len); rCtx.stroke();
+          d.y += d.speed; d.x -= d.speed * 0.14;
+          if (d.y > rainCanvas.height) { d.y = -d.len; d.x = Math.random() * (rainCanvas.width + 60); }
+        }
+      }
+      requestAnimationFrame(animateRain);
+    }
+
+    document.getElementById("toggleRainVisualBtn").addEventListener("click", (e) => {
+      rainVisualOn = !rainVisualOn;
+      rainCanvas.classList.toggle("hidden-rain", !rainVisualOn);
+      e.currentTarget.classList.toggle("active", rainVisualOn);
+      rainVisualLabel.textContent = rainVisualOn ? t().rainVisOn : t().rainVisOff;
+    });
+
+    window.addEventListener("resize", () => {
+      resizeRain(); resizeParticles();
+      if (isMobile()) renderMobileBook(); else updateDesktopUI();
+      requestAnimationFrame(syncLivingCanvases);
+    });
+
+    window.onload = () => {
+      applyLanguageUI();
+      resizeRain(); resizeParticles(); animateRain(); animateParticles();
+      buildDesktopBook(); renderMobileBook(); syncLivingCanvases(); animateLivingScenes();
+    };
+  </script>
+</body>
+</html>
